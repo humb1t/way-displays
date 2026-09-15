@@ -370,10 +370,11 @@ static void act_apply__repeat_new_serial(void **state) {
 
 	g_displ->zwlr_output_manager_serial++;
 
-	expect_apply_enable();
+	// the fork also guards per head, regardless of serial: the same state is not applied again
 	act_apply();
-	assert_int_equal(g_displ->state, OUTSTANDING);
+	assert_int_equal(g_displ->state, IDLE);
 	assert_log_repeat_check(0, fp, fp, false);
+	assert_log(WARNING, "\n???: configuration applied without effect, waiting for the display state to change\n");
 
 	displ_delta_destroy(g_displ);
 
@@ -407,6 +408,149 @@ static void act_apply__repeat_different(void **state) {
 
 	free(fp);
 	free(fp_scaled);
+}
+
+// A compositor may report a configuration as applied while changing nothing.
+// sway does this for a head whose output it has powered off: the head keeps
+// reporting itself disabled with no mode, so the desired state is never
+// reached. way-displays must not re-apply a configuration it has already
+// applied against unchanged state, or it spins -- measured at 1825
+// apply/success cycles per second against sway with an external display
+// blanked by swayidle's `output * power off`.
+static void act_apply__ignored_configuration_not_reapplied(void **state) {
+	char *fp = fp_enable_changing();
+	struct zwlr_output_configuration_v1 *zconfig = (struct zwlr_output_configuration_v1*)"dummy3";
+	struct zwlr_output_configuration_head_v1 *zconfig_head = (struct zwlr_output_configuration_head_v1*)"dummy4";
+
+	struct Head *head = head_n("head");
+	head->cur.enabled = false;
+	head->des.enabled = true;
+	head->des.scale = 1;
+	ppmap_put(g_displ->heads, H0, head);
+
+	expect_ptr(__wrap_create_zwlr_output_config_listener, displ, g_displ);
+	will_return_ptr_type(__wrap_create_zwlr_output_config_listener, zconfig, struct zwlr_output_configuration_v1*);
+
+	expect_int_value(__wrap_print_head_map, t, INFO);
+	expect_int_value(__wrap_print_head_map, event, DELTA);
+	expect_ppmap(__wrap_print_head_map, heads, g_displ->heads);
+
+	expect_ptr(__wrap__zwlr_output_configuration_v1_enable_head, zwlr_output_configuration_v1, zconfig);
+	expect_ptr(__wrap__zwlr_output_configuration_v1_enable_head, head, H0);
+	will_return_ptr_type(__wrap__zwlr_output_configuration_v1_enable_head, zconfig_head, struct zwlr_output_configuration_head_v1*);
+
+	expect_ptr(__wrap__zwlr_output_configuration_head_v1_set_scale, zwlr_output_configuration_head_v1, zconfig_head);
+	expect_int_value(__wrap__zwlr_output_configuration_head_v1_set_scale, scale, 1);
+
+	expect_ptr(__wrap__zwlr_output_configuration_head_v1_set_position, zwlr_output_configuration_head_v1, zconfig_head);
+	expect_int_value(__wrap__zwlr_output_configuration_head_v1_set_position, x, 0);
+	expect_int_value(__wrap__zwlr_output_configuration_head_v1_set_position, y, 0);
+
+	expect_ptr(__wrap__zwlr_output_configuration_head_v1_set_transform, zwlr_output_configuration_head_v1, zconfig_head);
+	expect_int_value(__wrap__zwlr_output_configuration_head_v1_set_transform, transform, WL_OUTPUT_TRANSFORM_NORMAL);
+
+	expect_ptr(__wrap__zwlr_output_configuration_v1_apply, zwlr_output_configuration_v1, zconfig);
+
+	act_apply();
+
+	assert_int_equal(g_displ->state, OUTSTANDING);
+	assert_log_repeat_check(0, NULL, fp, false);
+
+	displ_delta_destroy(g_displ);
+	g_displ->state = IDLE;
+
+	// A new serial gets past the upstream guard, so only the per-head guard can stop this.
+	g_displ->zwlr_output_manager_serial++;
+
+	// The compositor reported success and left head->cur untouched. No further
+	// expectations are set, so any wayland call here fails the test.
+	act_apply();
+
+	assert_int_equal(g_displ->state, IDLE);
+	assert_nul(g_displ->delta.human);
+
+	assert_log_repeat_check(0, fp, fp, false);
+	assert_log(WARNING, "\nhead: configuration applied without effect, waiting for the display state to change\n");
+
+	// warned once, not once per event
+	g_displ->zwlr_output_manager_serial++;
+	act_apply();
+
+	assert_log_repeat_check(1, fp, fp, false);
+	assert_logs_empty();
+
+	free(fp);
+}
+
+// Once the compositor's reported state does change -- the output is powered
+// back on -- management must resume: the suppression above is not permanent.
+static void act_apply__resumes_when_current_changes(void **state) {
+	char *fp = fp_enable_changing();
+	char *fp_moved = sprintf_alloc("%p 0 0/1 %p/%p 0/1 100,0/0,0 0/0 0/0;", H0, NULL, NULL);
+	struct zwlr_output_configuration_v1 *zconfig = (struct zwlr_output_configuration_v1*)"dummy3";
+	struct zwlr_output_configuration_head_v1 *zconfig_head = (struct zwlr_output_configuration_head_v1*)"dummy4";
+
+	struct Head *head = head_n("head");
+	head->cur.enabled = false;
+	head->des.enabled = true;
+	head->des.scale = 1;
+	ppmap_put(g_displ->heads, H0, head);
+
+	expect_ptr(__wrap_create_zwlr_output_config_listener, displ, g_displ);
+	will_return_ptr_type(__wrap_create_zwlr_output_config_listener, zconfig, struct zwlr_output_configuration_v1*);
+	expect_int_value(__wrap_print_head_map, t, INFO);
+	expect_int_value(__wrap_print_head_map, event, DELTA);
+	expect_ppmap(__wrap_print_head_map, heads, g_displ->heads);
+	expect_ptr(__wrap__zwlr_output_configuration_v1_enable_head, zwlr_output_configuration_v1, zconfig);
+	expect_ptr(__wrap__zwlr_output_configuration_v1_enable_head, head, H0);
+	will_return_ptr_type(__wrap__zwlr_output_configuration_v1_enable_head, zconfig_head, struct zwlr_output_configuration_head_v1*);
+	expect_ptr(__wrap__zwlr_output_configuration_head_v1_set_scale, zwlr_output_configuration_head_v1, zconfig_head);
+	expect_int_value(__wrap__zwlr_output_configuration_head_v1_set_scale, scale, 1);
+	expect_ptr(__wrap__zwlr_output_configuration_head_v1_set_position, zwlr_output_configuration_head_v1, zconfig_head);
+	expect_int_value(__wrap__zwlr_output_configuration_head_v1_set_position, x, 0);
+	expect_int_value(__wrap__zwlr_output_configuration_head_v1_set_position, y, 0);
+	expect_ptr(__wrap__zwlr_output_configuration_head_v1_set_transform, zwlr_output_configuration_head_v1, zconfig_head);
+	expect_int_value(__wrap__zwlr_output_configuration_head_v1_set_transform, transform, WL_OUTPUT_TRANSFORM_NORMAL);
+	expect_ptr(__wrap__zwlr_output_configuration_v1_apply, zwlr_output_configuration_v1, zconfig);
+
+	act_apply();
+	assert_log_repeat_check(0, NULL, fp, false);
+
+	displ_delta_destroy(g_displ);
+	g_displ->state = IDLE;
+
+	// output powers back on: the compositor now reports a different position,
+	// so the state we applied against is stale and the head is actionable again
+	head->cur.x = 100;
+
+	expect_ptr(__wrap_create_zwlr_output_config_listener, displ, g_displ);
+	will_return_ptr_type(__wrap_create_zwlr_output_config_listener, zconfig, struct zwlr_output_configuration_v1*);
+	expect_int_value(__wrap_print_head_map, t, INFO);
+	expect_int_value(__wrap_print_head_map, event, DELTA);
+	expect_ppmap(__wrap_print_head_map, heads, g_displ->heads);
+	expect_ptr(__wrap__zwlr_output_configuration_v1_enable_head, zwlr_output_configuration_v1, zconfig);
+	expect_ptr(__wrap__zwlr_output_configuration_v1_enable_head, head, H0);
+	will_return_ptr_type(__wrap__zwlr_output_configuration_v1_enable_head, zconfig_head, struct zwlr_output_configuration_head_v1*);
+	expect_ptr(__wrap__zwlr_output_configuration_head_v1_set_scale, zwlr_output_configuration_head_v1, zconfig_head);
+	expect_int_value(__wrap__zwlr_output_configuration_head_v1_set_scale, scale, 1);
+	expect_ptr(__wrap__zwlr_output_configuration_head_v1_set_position, zwlr_output_configuration_head_v1, zconfig_head);
+	expect_int_value(__wrap__zwlr_output_configuration_head_v1_set_position, x, 0);
+	expect_int_value(__wrap__zwlr_output_configuration_head_v1_set_position, y, 0);
+	expect_ptr(__wrap__zwlr_output_configuration_head_v1_set_transform, zwlr_output_configuration_head_v1, zconfig_head);
+	expect_int_value(__wrap__zwlr_output_configuration_head_v1_set_transform, transform, WL_OUTPUT_TRANSFORM_NORMAL);
+	expect_ptr(__wrap__zwlr_output_configuration_v1_apply, zwlr_output_configuration_v1, zconfig);
+
+	act_apply();
+
+	assert_int_equal(g_displ->state, OUTSTANDING);
+	assert_log_repeat_check(0, fp, fp_moved, false);
+
+	displ_delta_destroy(g_displ);
+
+	assert_logs_empty();
+
+	free(fp);
+	free(fp_moved);
 }
 
 static void act_handle_success__head_changing_adaptive_sync(void **state) {
@@ -625,6 +769,8 @@ int main(void) {
 		TEST_BA(act_apply__repeat_same_serial),
 		TEST_BA(act_apply__repeat_new_serial),
 		TEST_BA(act_apply__repeat_different),
+		TEST_BA(act_apply__ignored_configuration_not_reapplied),
+		TEST_BA(act_apply__resumes_when_current_changes),
 
 		TEST_BA(act_handle_success__head_changing_adaptive_sync),
 		TEST_BA(act_handle_success__head_changing_adaptive_sync_fail),

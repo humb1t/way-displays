@@ -193,6 +193,27 @@ void act_apply(void) {
 		return;
 	}
 
+	// A compositor may report a configuration as applied while changing
+	// nothing: sway does this for a head whose output it has powered off.
+	// Per head and independent of the serial: wait for that head's state to move.
+	for (const struct PPmapIt *it = ppmap_it(heads_changing); it; it = ppmap_it_next(it)) {
+		struct Head *head = (struct Head*)it->val;
+
+		if (head_apply_ignored(head)) {
+			if (!head->warned_apply_ignored) {
+				head->warned_apply_ignored = true;
+				log_warn(NULL);
+				log_warn("%s: configuration applied without effect, waiting for the display state to change", head_human(head));
+			}
+			ppmap_it_remove(it);
+		}
+	}
+
+	if (ppmap_size(heads_changing) == 0) {
+		ppmap_free(heads_changing);
+		return;
+	}
+
 	// create and start the listener
 	struct zwlr_output_configuration_v1 *zconfig = create_zwlr_output_config_listener(g_displ);
 
@@ -215,6 +236,8 @@ void act_apply(void) {
 
 		head->reapply_required = false;
 
+		head_applied(head);
+
 		goto apply;
 	}
 
@@ -234,6 +257,8 @@ void act_apply(void) {
 
 		g_displ->delta.human = delta_human_mode(head);
 
+		head_applied(head);
+
 		goto apply;
 	}
 
@@ -252,6 +277,8 @@ void act_apply(void) {
 		_zwlr_output_configuration_head_v1_set_adaptive_sync(head->zconfig, head->des.adaptive_sync);
 
 		g_displ->delta.human = delta_human_adaptive_sync(head);
+
+		head_applied(head);
 
 		goto apply;
 	}
@@ -274,6 +301,8 @@ void act_apply(void) {
 			} else {
 				_zwlr_output_configuration_v1_disable_head(zconfig, (void*)it->key);
 			}
+
+			head_applied(head);
 		}
 
 		g_displ->delta.human = delta_human(heads_changing);
