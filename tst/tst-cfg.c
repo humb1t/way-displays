@@ -83,6 +83,11 @@ static void cfg_equal__all(void **state) {
 	a->auto_scale_dpi = b->auto_scale_dpi;
 	assert_cfg_equal(a, b);
 
+	a->auto_scale_dpi_laptop = a->auto_scale_dpi_laptop + 1;
+	assert_cfg_not_equal(a, b);
+	a->auto_scale_dpi_laptop = b->auto_scale_dpi_laptop;
+	assert_cfg_equal(a, b);
+
 	a->auto_scale_max = a->auto_scale_max + 1;
 	assert_cfg_not_equal(a, b);
 	a->auto_scale_max = b->auto_scale_max;
@@ -1114,6 +1119,31 @@ static void cfg_validate_fix__mode_cfg(void **state) {
 	assert_logs_empty();
 }
 
+static void cfg_validate_fix__auto_scale_dpi_laptop(void **state) {
+	struct State *s = *state;
+
+	cfg_apply_defaults(s->from);
+	cfg_apply_defaults(s->expected);
+
+	// unset
+	cfg_validate_fix(s->from);
+	assert_cfg_equal(s->from, s->expected);
+
+	// minimum
+	s->from->auto_scale_dpi_laptop = 8;
+	s->expected->auto_scale_dpi_laptop = 8;
+	cfg_validate_fix(s->from);
+	assert_cfg_equal(s->from, s->expected);
+
+	s->from->auto_scale_dpi_laptop = 7;
+	s->expected->auto_scale_dpi_laptop = 0;
+	cfg_validate_fix(s->from);
+	assert_log(WARNING, "\nIgnoring AUTO_SCALE_DPI_LAPTOP 7 < 8. Using AUTO_SCALE_DPI 96.\n");
+	assert_cfg_equal(s->from, s->expected);
+
+	assert_logs_empty();
+}
+
 static void cfg_validate_fix__auto_scale_dpi(void **state) {
 	struct State *s = *state;
 
@@ -1332,6 +1362,7 @@ int main(void) {
 		TEST_BA(cfg_validate_fix__mode_cfg),
 
 		TEST_BA(cfg_validate_fix__auto_scale_dpi),
+		TEST_BA(cfg_validate_fix__auto_scale_dpi_laptop),
 
 		TEST_BA(cfg_validate_warn__),
 

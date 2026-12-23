@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/param.h>
@@ -125,12 +126,16 @@ void print_cfg(const enum LogThreshold t, const struct Cfg * const cfg, const bo
 	}
 
 	if (cfg->auto_scale) {
+		char laptop[32] = "";
+		if (cfg->auto_scale_dpi_laptop) {
+			snprintf(laptop, sizeof(laptop), ", laptop dpi: %d", cfg->auto_scale_dpi_laptop);
+		}
 		if (cfg->auto_scale_max > 0) {
-			log_(t, "  Auto scale: %s (dpi: %d, min: %0.3f, max: %0.3f)",
-					on_off_name(cfg->auto_scale), cfg->auto_scale_dpi, cfg->auto_scale_min, cfg->auto_scale_max);
+			log_(t, "  Auto scale: %s (dpi: %d%s, min: %0.3f, max: %0.3f)",
+					on_off_name(cfg->auto_scale), cfg->auto_scale_dpi, laptop, cfg->auto_scale_min, cfg->auto_scale_max);
 		} else {
-			log_(t, "  Auto scale: %s (dpi: %d, min: %0.3f)",
-					on_off_name(cfg->auto_scale), cfg->auto_scale_dpi, cfg->auto_scale_min);
+			log_(t, "  Auto scale: %s (dpi: %d%s, min: %0.3f)",
+					on_off_name(cfg->auto_scale), cfg->auto_scale_dpi, laptop, cfg->auto_scale_min);
 		}
 	}
 

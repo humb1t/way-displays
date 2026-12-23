@@ -115,6 +115,18 @@ static void yaml_root_from_cfg__empty(void **state) {
 }
 
 
+static void yaml_root_from_cfg__auto_scale_dpi_laptop(void **state) {
+	struct Cfg *cfg = cfg_init();
+	cfg->auto_scale_dpi = 96;
+	cfg->auto_scale_dpi_laptop = 128;
+
+	check_marshalled(yaml_marshal(cfg, (fn_yaml_root_from_type)yaml_root_from_cfg, "cfg"), "tst/yaml/cfg-auto-scale-dpi-laptop.yaml");
+
+	cfg_free(cfg);
+
+	assert_logs_empty();
+}
+
 static void yaml_root_from_ipc_request__no_op(void **state) {
 	struct IpcRequest *ipc_request = ipc_request_init(0);
 
@@ -300,6 +312,7 @@ int main(void) {
 		TEST_BA(yaml_root_from_cfg__ok),
 		TEST_BA(yaml_root_from_cfg__default),
 		TEST_BA(yaml_root_from_cfg__empty),
+		TEST_BA(yaml_root_from_cfg__auto_scale_dpi_laptop),
 
 		TEST_BA(yaml_root_from_ipc_request__no_op),
 		TEST_BA(yaml_root_from_ipc_request__cfg_set),

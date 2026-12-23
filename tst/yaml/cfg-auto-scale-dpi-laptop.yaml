@@ -1,0 +1,9 @@
+# $schema: ../../schema/cfg-2.0.0.yaml
+ORDER:
+AUTO_SCALE_DPI: 96
+AUTO_SCALE_DPI_LAPTOP: 128
+SCALE:
+MODE:
+TRANSFORM:
+VRR_OFF:
+DISABLED:

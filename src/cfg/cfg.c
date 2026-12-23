@@ -147,6 +147,7 @@ bool cfg_equal(const struct Cfg *a, const struct Cfg *b) {
 		a->arrange == b->arrange &&
 		a->auto_scale == b->auto_scale &&
 		a->auto_scale_dpi == b->auto_scale_dpi &&
+		a->auto_scale_dpi_laptop == b->auto_scale_dpi_laptop &&
 		a->auto_scale_max == b->auto_scale_max &&
 		a->auto_scale_min == b->auto_scale_min &&
 		a->laptop_lid_monitor == b->laptop_lid_monitor &&
@@ -485,6 +486,13 @@ void cfg_validate_fix(struct Cfg *cfg) {
 		log_warn(NULL);
 		log_warn("Ignoring AUTO_SCALE_DPI %d < %d. Using default %d.", cfg->auto_scale_dpi, AUTO_SCALE_DPI_MIN, AUTO_SCALE_DPI_DEFAULT);
 		cfg->auto_scale_dpi = AUTO_SCALE_DPI_DEFAULT;
+	}
+
+	// warn and unset bad AUTO_SCALE_DPI_LAPTOP, 0 is unset
+	if (cfg->auto_scale_dpi_laptop != 0 && cfg->auto_scale_dpi_laptop < AUTO_SCALE_DPI_MIN) {
+		log_warn(NULL);
+		log_warn("Ignoring AUTO_SCALE_DPI_LAPTOP %d < %d. Using AUTO_SCALE_DPI %d.", cfg->auto_scale_dpi_laptop, AUTO_SCALE_DPI_MIN, cfg->auto_scale_dpi);
+		cfg->auto_scale_dpi_laptop = 0;
 	}
 
 	// warn and remove invalid MODE

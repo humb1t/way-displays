@@ -52,6 +52,10 @@ AUTO_SCALE: TRUE
 ## DPI for auto scaling, minimum 8
 AUTO_SCALE_DPI: 96
 
+## DPI for auto scaling laptop displays (eDP), minimum 8, defaults to AUTO_SCALE_DPI
+## Laptops are viewed from closer than monitors, hence a higher value may be suitable.
+# AUTO_SCALE_DPI_LAPTOP: 128
+
 ## Set an allowed range for auto scale, MAX -1 indicates unlimited
 AUTO_SCALE_MIN: 1
 AUTO_SCALE_MAX: -1

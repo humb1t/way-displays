@@ -125,6 +125,7 @@ int yaml_map_from_cfg(const struct Cfg* const cfg) {
 	yaml_map_add_enum    (cfg_element_name(SCALE_ROUND_STRATEGY), cfg->scale_round_strategy,  scale_round_strategy_name, map);
 	yaml_map_add_enum    (cfg_element_name(AUTO_SCALE),           cfg->auto_scale,            on_off_name,               map);
 	yaml_map_add_int_nz  (cfg_element_name(AUTO_SCALE_DPI),       cfg->auto_scale_dpi,                                   map);
+	yaml_map_add_int_nz  (cfg_element_name(AUTO_SCALE_DPI_LAPTOP), cfg->auto_scale_dpi_laptop,                           map);
 	yaml_map_add_float_nz(cfg_element_name(AUTO_SCALE_MIN),       cfg->auto_scale_min,                                   map);
 	yaml_map_add_float_nz(cfg_element_name(AUTO_SCALE_MAX),       cfg->auto_scale_max,                                   map);
 	yaml_map_add_node    (cfg_element_name(SCALE),                yaml_map_from_scales(cfg->scales),                     map);

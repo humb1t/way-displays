@@ -159,7 +159,7 @@ wl_fixed_t head_get_fixed_scale(const double scale);
 // auto scale at the desired mode, 1 when no desired or mode_dpi unavailable
 wl_fixed_t head_auto_scale(const struct Head * const head, const double min, const double max);
 
-// DPI / AUTO_SCALE_DPI, 1 when no DPI available
+// DPI / AUTO_SCALE_DPI or AUTO_SCALE_DPI_LAPTOP, 1 when no DPI available
 double head_scale(const struct Head * const head, const struct zwlr_output_mode_v1 * const zmode);
 
 /*

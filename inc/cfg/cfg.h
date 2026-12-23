@@ -22,6 +22,7 @@ struct Cfg {
 
 	enum OnOff auto_scale;                        // AUTO_SCALE
 	int32_t auto_scale_dpi;                       // AUTO_SCALE_DPI
+	int32_t auto_scale_dpi_laptop;                // AUTO_SCALE_DPI_LAPTOP 0 means use AUTO_SCALE_DPI
 	float auto_scale_min;                         // AUTO_SCALE_MIN
 	float auto_scale_max;                         // AUTO_SCALE_MAX
 

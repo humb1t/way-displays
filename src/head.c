@@ -395,6 +395,15 @@ wl_fixed_t head_get_fixed_scale(const double scale) {
 	return round_fn((double)wl_fixed_from_double(scale) / 256 * b) * ((double)256 / b);
 }
 
+// AUTO_SCALE_DPI_LAPTOP for a laptop display when set, otherwise AUTO_SCALE_DPI
+static int32_t head_dpi_base(const struct Head * const head) {
+	if (g_cfg->auto_scale_dpi_laptop && head_matches_name_desc_regex(head, DISABLED_LAPTOP_DISPLAY_NAME_DESC_DEFAULT)) {
+		return g_cfg->auto_scale_dpi_laptop;
+	}
+
+	return g_cfg->auto_scale_dpi ? g_cfg->auto_scale_dpi : AUTO_SCALE_DPI_DEFAULT;
+}
+
 wl_fixed_t head_auto_scale(const struct Head * const head, const double min, const double max) {
 	if (!head) {
 		return head_get_fixed_scale(1.0);
@@ -402,7 +411,7 @@ wl_fixed_t head_auto_scale(const struct Head * const head, const double min, con
 
 	int32_t scaling_base = g_cfg->scale_round_to ? g_cfg->scale_round_to : SCALE_ROUND_TO_DEFAULT;
 
-	int32_t dpi_base = g_cfg->auto_scale_dpi ? g_cfg->auto_scale_dpi : AUTO_SCALE_DPI_DEFAULT;
+	int32_t dpi_base = head_dpi_base(head);
 
 	if (!head->des.zmode) {
 		return head_get_fixed_scale(1.0);
@@ -512,6 +521,6 @@ double head_scale(const struct Head * const head, const struct zwlr_output_mode_
 	if (dpi == 0)
 		return 1;
 
-	return dpi / (g_cfg->auto_scale_dpi ? g_cfg->auto_scale_dpi : AUTO_SCALE_DPI_DEFAULT);
+	return dpi / head_dpi_base(head);
 }
 

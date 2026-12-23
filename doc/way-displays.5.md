@@ -163,6 +163,11 @@ Integer, minimum **`8`**, default **`96`**
 
 DPI basis for auto scale calculations.
 
+**`AUTO_SCALE_DPI_LAPTOP`**  
+Integer, minimum **`8`**, default **`AUTO_SCALE_DPI`**
+
+DPI basis for laptop displays: name begins with **`eDP-`**
+
 **`AUTO_SCALE_MIN`**  
 Number, default **`1.0`**
 
@@ -181,6 +186,9 @@ AUTO_SCALE: true
 
 # using the old fashioned 72 dpi
 AUTO_SCALE_DPI: 72
+
+# laptop is closer than the monitors, scale it less
+AUTO_SCALE_DPI_LAPTOP: 128
 
 # allow half sub-pixel scaling
 AUTO_SCALE_MIN: 0.5

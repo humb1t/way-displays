@@ -79,6 +79,17 @@ static void yaml_root_to_cfg__empty_arrays(void **state) {
 	assert_logs_empty();
 }
 
+static void yaml_root_to_cfg__auto_scale_dpi_laptop(void **state) {
+	struct Cfg *expected = cfg_init();
+	expected->auto_scale_dpi = 96;
+	expected->auto_scale_dpi_laptop = 128;
+	expected->disableds_empty = true;
+
+	check_unmarshalled_cfg("tst/yaml/cfg-auto-scale-dpi-laptop.yaml", expected, NULL);
+
+	assert_logs_empty();
+}
+
 static void yaml_root_to_cfg__unknown_fields_warn(void **state) {
 	struct Cfg *expected = cfg_init();
 	expected->arrange = COL;
@@ -706,6 +717,7 @@ int main(void) {
 	const struct CMUnitTest tests[] = {
 		TEST(yaml_root_to_cfg__ok),
 		TEST(yaml_root_to_cfg__empty_arrays),
+		TEST(yaml_root_to_cfg__auto_scale_dpi_laptop),
 		TEST(yaml_root_to_cfg__unknown_fields_warn),
 		TEST(yaml_root_to_cfg__missing),
 		TEST(yaml_root_to_cfg__invalid),

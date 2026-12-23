@@ -714,6 +714,51 @@ static void head_scale__cfg(void **state) {
 	assert_logs_empty();
 }
 
+static void head_dpi_laptop(void **state) {
+	struct Head *head = head_init();
+	head->width_mm = 260;
+	head->height_mm = 160;
+
+	ppmap_put(head->modes, M0, mode_whr(1920, 1200, 0));
+	head->des.zmode = M0;
+
+	g_cfg->auto_scale_dpi = 96;
+
+	expect_ptr_count(__wrap_mode_dpi, mode, ppmap_get(head->modes, M0), 7);
+	expect_int_value_count(__wrap_mode_dpi, width_mm, 260, 7);
+	expect_int_value_count(__wrap_mode_dpi, height_mm, 160, 7);
+
+	// laptop, unset uses AUTO_SCALE_DPI
+	head->name = strdup("eDP-1");
+	will_return_int(__wrap_mode_dpi, 192);
+	assert_wl_fixed_t_equal_double(head_auto_scale(head, 1.0f, -1.0f), 2);
+
+	// laptop
+	g_cfg->auto_scale_dpi_laptop = 128;
+	will_return_int(__wrap_mode_dpi, 192);
+	assert_wl_fixed_t_equal_double(head_auto_scale(head, 1.0f, -1.0f), 1.5);
+	will_return_int(__wrap_mode_dpi, 192);
+	assert_float_equal(head_scale(head, M0), 1.5, 0);
+
+	// range is respected using the laptop dpi
+	will_return_int(__wrap_mode_dpi, 192);
+	assert_wl_fixed_t_equal_double(head_auto_scale(head, 1.0f, 1.25f), 1.25);
+	will_return_int(__wrap_mode_dpi, 192);
+	assert_wl_fixed_t_equal_double(head_auto_scale(head, 1.75f, -1.0f), 1.75);
+
+	// DP-1 is not eDP-1
+	free(head->name);
+	head->name = strdup("DP-1");
+	will_return_int(__wrap_mode_dpi, 192);
+	assert_wl_fixed_t_equal_double(head_auto_scale(head, 1.0f, -1.0f), 2);
+	will_return_int(__wrap_mode_dpi, 192);
+	assert_float_equal(head_scale(head, M0), 2, 0);
+
+	head_free(head);
+
+	assert_logs_empty();
+}
+
 static void head_process_ipc_disableds__set_disabled(void **state) {
 	ipc_req->command = CFG_SET;
 
@@ -1002,6 +1047,7 @@ int main(void) {
 
 		TEST_BA(head_scale__default),
 		TEST_BA(head_scale__cfg),
+		TEST_BA(head_dpi_laptop),
 
 		TEST_BA(head_process_ipc_disableds__set_disabled),
 		TEST_BA(head_process_ipc_disableds__set_enabled),

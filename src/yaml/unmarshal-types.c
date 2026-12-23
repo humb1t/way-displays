@@ -237,6 +237,10 @@ struct Cfg *yaml_map_to_cfg(const yaml_node_t *map) {
 				yaml_scalar_to_int_def(&cfg->auto_scale_dpi, AUTO_SCALE_DPI_DEFAULT, node);
 				break;
 
+			case AUTO_SCALE_DPI_LAPTOP:
+				yaml_scalar_to_int(&cfg->auto_scale_dpi_laptop, node);
+				break;
+
 			case AUTO_SCALE_MIN:
 				yaml_scalar_to_float_def(&cfg->auto_scale_min, AUTO_SCALE_MIN_DEFAULT, node);
 				break;

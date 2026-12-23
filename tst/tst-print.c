@@ -254,6 +254,24 @@ static void print_cfg__auto_scale_max(void **state) {
 	assert_logs_empty();
 }
 
+static void print_cfg__auto_scale_dpi_laptop(void **state) {
+	struct Cfg *c = cfg_init();
+	c->auto_scale = ON;
+	c->auto_scale_dpi = 96;
+	c->auto_scale_dpi_laptop = 128;
+	c->auto_scale_min = 1.0f;
+
+	print_cfg(INFO, c, false);
+
+	char *expected_log = read_file("tst/info/print-cfg-auto-scale-dpi-laptop.log");
+	assert_log(INFO, expected_log);
+
+	free(expected_log);
+	cfg_free(c);
+
+	assert_logs_empty();
+}
+
 static void print_cfg__lid_disabled(void **state) {
 	struct Cfg *c = cfg_init();
 	c->laptop_lid_monitor = OFF;
@@ -728,6 +746,7 @@ int main(void) {
 		TEST_BA(print_cfg__arrange_only),
 		TEST_BA(print_cfg__align_only),
 		TEST_BA(print_cfg__auto_scale_max),
+		TEST_BA(print_cfg__auto_scale_dpi_laptop),
 		TEST_BA(print_cfg__del),
 		TEST_BA(print_cfg__lid_disabled),
 		TEST_BA(print_cfg__disabled_conditions),

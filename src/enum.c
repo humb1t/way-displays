@@ -32,6 +32,7 @@ static struct NameVal cfg_elements[] = {
 	{ .val = UNPLUGGED,             .name = "UNPLUGGED",             },
 	{ .val = ARRANGE_ALIGN,         .name = "ARRANGE_ALIGN",         },
 	{ .val = AUTO_SCALE_DPI,        .name = "AUTO_SCALE_DPI",        },
+	{ .val = AUTO_SCALE_DPI_LAPTOP, .name = "AUTO_SCALE_DPI_LAPTOP", },
 	{ .val = AUTO_SCALE_MIN,        .name = "AUTO_SCALE_MIN",        },
 	{ .val = AUTO_SCALE_MAX,        .name = "AUTO_SCALE_MAX",        },
 	{ .val = 0,                     .name = NULL,                    },

@@ -145,6 +145,13 @@ Integer, minimum \f[B]\f[CB]8\f[B]\f[R], default \f[B]\f[CB]96\f[B]\f[R]
 DPI basis for auto scale calculations.
 .RE
 .TP
+\f[B]\f[CB]AUTO_SCALE_DPI_LAPTOP\f[B]\f[R]
+Integer, minimum \f[B]\f[CB]8\f[B]\f[R], default \f[B]\f[CB]AUTO_SCALE_DPI\f[B]\f[R]
+.RS
+.PP
+DPI basis for laptop displays: name begins with \f[B]\f[CB]eDP\-\f[B]\f[R]
+.RE
+.TP
 \f[B]\f[CB]AUTO_SCALE_MIN\f[B]\f[R]
 Number, default \f[B]\f[CB]1.0\f[B]\f[R]
 .RS
@@ -168,6 +175,9 @@ AUTO_SCALE\f[B]:\f[R] true
 
 \f[I]# using the old fashioned 72 dpi\f[R]
 AUTO_SCALE_DPI\f[B]:\f[R] 72
+
+\f[I]# laptop is closer than the monitors, scale it less\f[R]
+AUTO_SCALE_DPI_LAPTOP\f[B]:\f[R] 128
 
 \f[I]# allow half sub\-pixel scaling\f[R]
 AUTO_SCALE_MIN\f[B]:\f[R] 0.5

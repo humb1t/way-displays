@@ -80,6 +80,13 @@ properties:
     default: 96
     minimum: 8
 
+  AUTO_SCALE_DPI_LAPTOP:
+    description: |-
+      DPI for auto scaling laptop displays (eDP), minimum 8.
+      AUTO_SCALE_DPI is used when not specified.
+    type: integer
+    minimum: 8
+
   AUTO_SCALE_MIN:
     description: |-
       Set minimum value for auto scaling.
